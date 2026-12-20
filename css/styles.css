@@ -1040,6 +1040,10 @@ h1 em {
   margin: 0;
 }
 
+.source-item {
+  min-width: 0;
+}
+
 .source-item dt {
   margin-bottom: 4px;
   color: var(--ink-faint);
@@ -1073,6 +1077,7 @@ h1 em {
   display: inline-flex;
   align-items: center;
   gap: 6px;
+  min-height: 44px;
   max-width: 100%;
   color: var(--pine);
   text-decoration-color: rgba(31, 74, 60, 0.35);
@@ -1080,9 +1085,9 @@ h1 em {
 }
 
 .source-link .source-url {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  word-break: break-word;
 }
 
 .source-link svg {
