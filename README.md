@@ -1,2 +1,3 @@
-# crew-bus-schedule
-Crew Bus Schedule — built by phone with ringler-code
+# Crew Bus Schedule
+
+Built by phone with [ringler-code](https://ringler.io/code). Live at https://crew-bus-schedule.idelbug.com/

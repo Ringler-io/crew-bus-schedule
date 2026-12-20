@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Crew Bus">
+  <rect width="512" height="512" rx="112" fill="#1f4a3c"/>
+  <circle cx="318" cy="190" r="96" fill="#f58a4b"/>
+  <circle cx="318" cy="190" r="70" fill="#f9a15f" opacity=".55"/>
+  <path d="M28 398 L172 240 L248 326 L318 262 L484 398 Z" fill="#fff7e8"/>
+  <path d="M28 398 L128 296 L182 350 L232 324 L352 398 Z" fill="#ead9c2"/>
+  <path d="M96 416 C180 398 320 398 416 416" fill="none" stroke="#f58a4b" stroke-width="18" stroke-linecap="round" stroke-dasharray="34 30"/>
+</svg>

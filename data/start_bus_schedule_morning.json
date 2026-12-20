@@ -1,0 +1,24 @@
+{
+  "dataset": "start_bus_schedule_morning",
+  "status": "missing",
+  "source": {
+    "name": null,
+    "url": null,
+    "fetched_at": null
+  },
+  "routes": [
+    {
+      "id": "victor",
+      "from": "Victor",
+      "to": "Jackson",
+      "times": []
+    },
+    {
+      "id": "driggs",
+      "from": "Driggs",
+      "to": "Jackson",
+      "times": []
+    }
+  ],
+  "note": "The morning START bus schedule could not be fetched. No times are available, so none are shown."
+}
