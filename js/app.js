@@ -38,6 +38,9 @@
       'schedule.tabLabel': 'Choose a starting town',
       'route.to': 'to Jackson',
       'route.badge': 'Morning',
+      'route.arrive': 'Arrives at {stop}',
+      'run.title': 'All stops on this run',
+      'run.lead': 'Every stop on the {trip}, in order.',
       'missing.title': 'Schedule data is missing',
       'missing.body': "We couldn't get the START morning times for this page, so there are no times to show yet. Nothing has been guessed or filled in.",
       'missing.placeholder': 'Times will appear here',
@@ -96,6 +99,9 @@
       'schedule.tabLabel': 'Elige tu punto de salida',
       'route.to': 'a Jackson',
       'route.badge': 'Mañana',
+      'route.arrive': 'Llega a {stop}',
+      'run.title': 'Todas las paradas de este viaje',
+      'run.lead': 'Todas las paradas de {trip}, en orden.',
       'missing.title': 'Faltan los datos del horario',
       'missing.body': 'No pudimos obtener los horarios de START para esta página, así que todavía no hay horarios que mostrar. No hemos inventado ni rellenado ninguna hora.',
       'missing.placeholder': 'Los horarios aparecerán aquí',
@@ -147,6 +153,9 @@
       missing: true,
       live: false,
       source: { name: null, url: null, fetched_at: null },
+      trip: null,
+      arrivalStop: null,
+      runStops: [],
       routes: defaultRoutes()
     },
     late: { status: 'idle', name: '', errorKey: null, errorText: '' }
@@ -175,7 +184,7 @@
 
   function defaultRoutes() {
     return ROUTES.map(function (route) {
-      return { id: route.id, from: route.from, to: route.to, times: [] };
+      return { id: route.id, from: route.from, to: route.to, times: [], arrival: null };
     });
   }
 
@@ -284,13 +293,16 @@
       recognized: false,
       missing: true,
       source: { name: null, url: null, fetched_at: null },
+      trip: null,
+      arrivalStop: null,
+      runStops: [],
       routes: defaultRoutes()
     };
     if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return result;
 
     const sourceRaw = raw.source && typeof raw.source === 'object' ? raw.source : {};
     result.source = {
-      name: clean(sourceRaw.name !== undefined ? sourceRaw.name : (raw.source_name !== undefined ? raw.source_name : raw.sourceName)),
+      name: clean(sourceRaw.name !== undefined ? sourceRaw.name : (raw.source_name !== undefined ? raw.source_name : (raw.source_title !== undefined ? raw.source_title : (raw.sourceName !== undefined ? raw.sourceName : raw.sourceTitle)))),
       url: clean(sourceRaw.url !== undefined ? sourceRaw.url : (raw.source_url !== undefined ? raw.source_url : raw.sourceUrl)),
       fetched_at: clean(sourceRaw.fetched_at !== undefined ? sourceRaw.fetched_at : (sourceRaw.fetchedAt !== undefined ? sourceRaw.fetchedAt : (raw.fetched_at !== undefined ? raw.fetched_at : (raw.fetchedAt !== undefined ? raw.fetchedAt : raw.fetched))))
     };
@@ -340,14 +352,35 @@
       hasRouteShape = true;
       raw.rows.forEach(function (row) {
         if (!row || typeof row !== 'object') return;
+
+        // Stop-based rows: {stop, departure_time, arrival_jackson, trip}
+        const stop = clean(row.stop !== undefined ? row.stop : row.stop_name);
+        const dep = clean(row.departure_time !== undefined ? row.departure_time : (row.departure !== undefined ? row.departure : (row.departs !== undefined ? row.departs : (row.time !== undefined ? row.time : row.label))));
         const routeValue = row.route !== undefined ? row.route : (row.from !== undefined ? row.from : (row.origin !== undefined ? row.origin : (row.direction !== undefined ? row.direction : (row.start !== undefined ? row.start : row.town))));
+
+        if (stop && dep && !routeValue) {
+          const arrival = clean(row.arrival_jackson);
+          if (row.trip) result.trip = clean(row.trip);
+          result.runStops.push({ stop: stop, time: dep, arrival: arrival });
+          if (arrival) result.arrivalStop = clean(row.trip_arrival_stop || row.arrival_stop) || result.arrivalStop;
+          const id = routeId(stop);
+          if (id) {
+            byId[id].times.push({ time: dep, note: stop });
+            if (arrival) byId[id].arrival = arrival;
+          }
+          return;
+        }
+
         const id = routeId(routeValue);
         if (!id) return;
-        const time = clean(row.time !== undefined ? row.time : (row.departure !== undefined ? row.departure : (row.departs !== undefined ? row.departs : row.label)));
-        if (!time) return;
-        const note = clean(row.note !== undefined ? row.note : (row.notes !== undefined ? row.notes : row.detail));
-        byId[id].times.push({ time: time, note: note || '' });
+        if (!dep) return;
+        const note = clean(row.note !== undefined ? row.note : (row.notes !== undefined ? row.notes : (row.stop !== undefined ? row.stop : row.detail)));
+        byId[id].times.push({ time: dep, note: note || '' });
       });
+      if (result.runStops.length) {
+        const last = result.runStops[result.runStops.length - 1];
+        result.arrivalStop = result.arrivalStop || last.stop;
+      }
     }
 
     const status = String(raw.status !== undefined ? raw.status : (raw.state !== undefined ? raw.state : '')).trim().toLowerCase();
@@ -394,6 +427,9 @@
       missing: Boolean(normalized.missing),
       live: Boolean(live),
       source: normalized.source || { name: null, url: null, fetched_at: null },
+      trip: normalized.trip || null,
+      arrivalStop: normalized.arrivalStop || null,
+      runStops: normalized.runStops || [],
       routes: normalized.routes && normalized.routes.length ? normalized.routes : defaultRoutes()
     };
     renderSchedule();
@@ -510,7 +546,7 @@
     return card;
   }
 
-  function makeTimes(times) {
+  function makeTimes(times, arrival, arrivalStop) {
     const fragment = document.createDocumentFragment();
 
     const meta = document.createElement('div');
@@ -543,8 +579,66 @@
       list.appendChild(li);
     });
 
+    if (arrival) {
+      const li = document.createElement('li');
+      li.className = 'time-card time-card-arrival';
+
+      const value = document.createElement('span');
+      value.className = 'time-value';
+      value.textContent = arrival;
+      li.appendChild(value);
+
+      if (arrivalStop) {
+        const note = document.createElement('span');
+        note.className = 'time-note';
+        note.textContent = t('route.arrive').replace('{stop}', arrivalStop);
+        li.appendChild(note);
+      }
+
+      list.appendChild(li);
+    }
+
     fragment.appendChild(list);
     return fragment;
+  }
+
+  function makeRunList(runStops, trip) {
+    const section = document.createElement('div');
+    section.className = 'run-stops';
+
+    const title = document.createElement('h4');
+    title.className = 'run-title';
+    title.textContent = t('run.title');
+    section.appendChild(title);
+
+    const shortTrip = trip ? trip.split(':')[0].trim() : '';
+    if (shortTrip) {
+      const lead = document.createElement('p');
+      lead.className = 'run-lead';
+      lead.textContent = t('run.lead').replace('{trip}', shortTrip);
+      section.appendChild(lead);
+    }
+
+    const list = document.createElement('ol');
+    list.className = 'run-list';
+    runStops.forEach(function (item, index) {
+      const li = document.createElement('li');
+      li.className = 'run-row' + (index === runStops.length - 1 ? ' is-arrival' : '');
+
+      const time = document.createElement('span');
+      time.className = 'run-time';
+      time.textContent = item.time;
+
+      const stop = document.createElement('span');
+      stop.className = 'run-stop';
+      stop.textContent = item.stop;
+
+      li.appendChild(time);
+      li.appendChild(stop);
+      list.appendChild(li);
+    });
+    section.appendChild(list);
+    return section;
   }
 
   function renderSchedule() {
@@ -557,18 +651,26 @@
 
       const route = schedule.routes.filter(function (item) {
         return item.id === definition.id;
-      })[0] || { id: definition.id, from: definition.from, to: definition.to, times: [] };
+      })[0] || { id: definition.id, from: definition.from, to: definition.to, times: [], arrival: null };
 
       body.replaceChildren();
 
       if (schedule.missing) {
         body.appendChild(makeMissingCard());
-      } else if (!route.times.length) {
+      } else if (!route.times.length && !route.arrival) {
         body.appendChild(makeEmptyCard());
       } else {
-        body.appendChild(makeTimes(route.times));
+        body.appendChild(makeTimes(route.times, route.arrival, schedule.arrivalStop));
       }
     });
+
+    const runHost = document.getElementById('run-host');
+    if (runHost) {
+      runHost.replaceChildren();
+      if (!schedule.missing && schedule.runStops.length > 1) {
+        runHost.appendChild(makeRunList(schedule.runStops, schedule.trip));
+      }
+    }
 
     const alert = document.getElementById('hero-alert');
     const alertText = document.getElementById('hero-alert-text');

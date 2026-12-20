@@ -907,6 +907,93 @@ h1 em {
   overflow-wrap: anywhere;
 }
 
+.time-card-arrival {
+  border-left-color: var(--pine);
+  background: #f3f7f2;
+}
+
+.time-card-arrival .time-note {
+  color: var(--pine);
+  font-weight: 600;
+}
+
+/* Full run: every stop in order */
+
+.run-host:empty {
+  display: none;
+}
+
+.run-stops {
+  padding: 4px 18px 24px;
+}
+
+.run-title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: clamp(1.3rem, 5vw, 1.6rem);
+  font-weight: 650;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+}
+
+.run-lead {
+  margin: 6px 0 14px;
+  color: var(--ink-soft);
+  font-size: 0.92rem;
+  line-height: 1.5;
+}
+
+.run-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: #fff;
+  overflow: hidden;
+}
+
+.run-row {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  padding: 11px 14px;
+  border-top: 1px dashed rgba(30, 45, 40, 0.14);
+}
+
+.run-row:first-child {
+  border-top: 0;
+}
+
+.run-time {
+  flex: none;
+  min-width: 74px;
+  color: var(--ink);
+  font-family: var(--font-display);
+  font-size: 1.06rem;
+  font-variant-numeric: tabular-nums;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+}
+
+.run-stop {
+  min-width: 0;
+  color: var(--ink-soft);
+  font-size: 0.94rem;
+  font-weight: 600;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+.run-row.is-arrival {
+  background: #f3f7f2;
+}
+
+.run-row.is-arrival .run-time,
+.run-row.is-arrival .run-stop {
+  color: var(--pine);
+}
+
 /* Source block */
 
 .source-block {
@@ -1303,6 +1390,10 @@ h1 em {
 @media (min-width: 700px) {
   .route-panel {
     padding: 28px 28px 32px;
+  }
+
+  .run-stops {
+    padding: 4px 28px 28px;
   }
 
   .missing-card {
